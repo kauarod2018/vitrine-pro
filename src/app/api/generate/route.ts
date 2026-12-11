@@ -11,6 +11,9 @@ const GenerateSchema = z.object({
   whatsapp: z.string().default('5511999999999'),
   sourceUrl: z.string().optional(),
   extraNotes: z.string().optional(),
+  rngSeed: z.number().optional(),
+  theme: z.enum(['minimal-luxe', 'urbano-bold', 'organico-fresh', 'tech-moderno']).optional(),
+  accentColor: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -41,6 +44,9 @@ export async function POST(req: NextRequest) {
       whatsapp: parsed.data.whatsapp,
       sourceUrl: parsed.data.sourceUrl || null,
       extraNotes: resolvedNotes,
+      rngSeed: parsed.data.rngSeed,
+      theme: parsed.data.theme,
+      accentColor: parsed.data.accentColor,
     });
 
     const stores = await upsertStore(store);

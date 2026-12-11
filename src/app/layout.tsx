@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { Toaster } from 'sonner';
 import './globals.css';
 
 const geistSans = Geist({
@@ -13,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'VitrinePro · Buscador de Leads & Fábrica de "Cara de Loja"',
+  title: 'VitrinePro · Estúdio Futurista de Vitrines & Radar de Leads',
   description:
-    'Encontre negócios locais sem site, gere vitrines profissionais em segundos e feche vendas pelo WhatsApp.',
+    'Encontre negócios locais sem site, gere vitrines futuristas com RNG determinístico e feche vendas pelo WhatsApp.',
 };
 
 export default function RootLayout({
@@ -26,10 +27,11 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full bg-[#090b10] text-slate-100 font-sans">
+      <body className="min-h-full bg-[#06080d] text-slate-100 font-sans selection:bg-emerald-500/30 selection:text-emerald-100">
         {children}
+        <Toaster theme="dark" position="bottom-right" richColors />
       </body>
     </html>
   );

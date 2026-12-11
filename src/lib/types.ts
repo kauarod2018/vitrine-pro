@@ -6,6 +6,8 @@ export type StoreTheme =
   | 'organico-fresh'
   | 'tech-moderno';
 
+export type HeroPattern = 'orbital-rings' | 'laser-mesh' | 'prism-waves';
+
 export interface StoreProduct {
   id: string;
   name: string;
@@ -29,7 +31,10 @@ export interface StoreLead {
   sourceUrl?: string | null;
   status: LeadStatus;
   theme: StoreTheme;
+  rngSeed?: number;
+  heroPattern?: HeroPattern;
   accentColor: string;
+  secondaryColor?: string;
   headline: string;
   subheadline: string;
   openingHours: string;

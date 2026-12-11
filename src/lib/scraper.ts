@@ -112,13 +112,16 @@ export function buildInstantStorefront(input: {
   whatsapp: string;
   sourceUrl?: string | null;
   extraNotes?: string;
+  rngSeed?: number;
+  theme?: StoreTheme;
+  accentColor?: string;
 }): StoreLead {
   const now = new Date().toISOString();
   const slug = `${slugify(input.name)}-${Date.now().toString(36).slice(-4)}`;
   const catStyle = pickThemeForCategory(input.category);
-  const rngStyle = generateRngStoreStyle(`${slug}:${input.category}`);
-  const theme = catStyle.theme || rngStyle.theme;
-  const accentColor = rngStyle.accentColor || catStyle.accentColor;
+  const rngStyle = generateRngStoreStyle(`${slug}:${input.category}`, input.rngSeed);
+  const theme = input.theme ?? (input.rngSeed ? rngStyle.theme : catStyle.theme);
+  const accentColor = input.accentColor ?? rngStyle.accentColor;
   const cleanPhone = input.whatsapp.replace(/\D/g, '') || '5511999999999';
 
   return {
@@ -131,14 +134,17 @@ export function buildInstantStorefront(input: {
     sourceUrl: input.sourceUrl ?? null,
     status: 'prospectado',
     theme,
+    rngSeed: rngStyle.rngSeed,
+    heroPattern: rngStyle.heroPattern,
     accentColor,
+    secondaryColor: rngStyle.secondaryColor,
     headline: `${input.name.trim()} — Qualidade e atendimento rápido em ${input.city.trim() || 'sua região'}`,
     subheadline:
       input.extraNotes?.trim() ||
       `Conheça nossos principais serviços e produtos de ${input.category}. Faça seu pedido ou agendamento direto pelo WhatsApp com desconto no Pix.`,
     openingHours: 'Seg a Sáb · 09h às 19h',
     address: input.city.trim() || 'Atendimento Local & Online',
-    pixDiscountPercent: 5,
+    pixDiscountPercent: rngStyle.pixDiscountPercent,
     products: [
       {
         id: 'item-1',

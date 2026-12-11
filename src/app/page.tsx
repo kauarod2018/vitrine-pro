@@ -13,8 +13,11 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { FadeInUp, InteractiveCard } from '@/components/MotionPrimitives';
 import type { LeadStatus, LocalProspect, StoreLead } from '@/lib/types';
 
 export default function HomePage() {
@@ -91,6 +94,11 @@ export default function HomePage() {
       if (data.store) {
         setLastCreated(data.store);
         setActiveTab('gerador');
+        confetti({
+          particleCount: 55,
+          spread: 65,
+          origin: { y: 0.7 },
+        });
       }
     } finally {
       setGenerating(false);
@@ -124,6 +132,9 @@ export default function HomePage() {
     });
     const data = await res.json();
     if (data.stores) setStores(data.stores);
+    if (status === 'fechado') {
+      confetti({ particleCount: 70, spread: 80, origin: { y: 0.65 } });
+    }
   };
 
   const handleDelete = async (slug: string) => {

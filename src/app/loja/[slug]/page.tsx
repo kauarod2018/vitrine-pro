@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { FadeInUp, InteractiveCard, ScrollReveal } from '@/components/MotionPrimitives';
 import { getStoreBySlug } from '@/lib/store';
 
 export const instant = false;
@@ -94,7 +95,7 @@ export default async function StorefrontPage({
 
       {/* Hero Section */}
       <section className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
-        <div className="max-w-2xl">
+        <FadeInUp className="max-w-2xl">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
             style={{
@@ -138,7 +139,7 @@ export default async function StorefrontPage({
               Ver Catálogo
             </a>
           </div>
-        </div>
+        </FadeInUp>
 
         {/* Trust Badges */}
         <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">

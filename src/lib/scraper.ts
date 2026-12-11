@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { generateRngStoreStyle } from './rng-style';
 import type { LocalProspect, StoreLead, StoreTheme } from './types';
 import { slugify } from './store';
 
@@ -114,7 +115,10 @@ export function buildInstantStorefront(input: {
 }): StoreLead {
   const now = new Date().toISOString();
   const slug = `${slugify(input.name)}-${Date.now().toString(36).slice(-4)}`;
-  const { theme, accentColor } = pickThemeForCategory(input.category);
+  const catStyle = pickThemeForCategory(input.category);
+  const rngStyle = generateRngStoreStyle(`${slug}:${input.category}`);
+  const theme = catStyle.theme || rngStyle.theme;
+  const accentColor = rngStyle.accentColor || catStyle.accentColor;
   const cleanPhone = input.whatsapp.replace(/\D/g, '') || '5511999999999';
 
   return {

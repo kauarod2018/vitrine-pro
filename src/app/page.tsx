@@ -149,25 +149,39 @@ export default function HomePage() {
     typeof window !== 'undefined' ? window.location.origin : 'https://vitrine-pro.vercel.app';
 
   return (
-    <div className="min-h-screen bg-[#090b10] text-slate-100">
+    <div className="relative min-h-screen overflow-hidden bg-[#07090d] text-slate-100">
+      {/* Motion Graphics Aurora Backdrop */}
+      <motion.div
+        aria-hidden
+        animate={{
+          opacity: [0.35, 0.55, 0.35],
+          scale: [1, 1.08, 1],
+        }}
+        transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+        className="pointer-events-none fixed -top-40 left-1/2 h-[420px] w-[780px] -translate-x-1/2 rounded-full bg-gradient-to-r from-emerald-500/15 via-sky-500/15 to-amber-500/10 blur-3xl"
+      />
+
       {/* Header */}
-      <header className="border-b border-white/10 bg-[#0d1118]">
+      <header className="relative z-20 border-b border-white/10 bg-[#0b0f17]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30">
+          <div className="flex items-center gap-3">
+            <motion.div
+              whileHover={{ rotate: 6, scale: 1.05 }}
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/25 to-sky-500/20 text-emerald-300 ring-1 ring-emerald-400/35 shadow-lg shadow-emerald-500/10"
+            >
               <Store className="h-5 w-5" />
-            </div>
+            </motion.div>
             <div>
               <h1 className="text-sm font-bold tracking-wide text-white">
                 VITRINE PRO · Fábrica de &ldquo;Cara de Loja&rdquo;
               </h1>
               <p className="text-[11px] font-mono text-slate-400">
-                Buscador de Leads + Gerador de Preview + Pitch WhatsApp · {storageMode}
+                Buscador de Leads + Gerador RNG + Pitch WhatsApp · {storageMode}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#07090d] p-1 text-xs">
+          <div className="relative flex items-center gap-1 rounded-xl border border-white/10 bg-[#07090d]/90 p-1 text-xs">
             {(
               [
                 { id: 'gerador', label: 'Gerar Vitrine', icon: Sparkles },
@@ -182,10 +196,17 @@ export default function HomePage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
-                    active ? 'bg-emerald-500/20 text-emerald-200' : 'text-slate-400 hover:text-white'
+                  className={`relative z-10 flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-medium transition-colors ${
+                    active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="activeTabPill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 -z-10 rounded-lg bg-gradient-to-r from-emerald-500/25 to-sky-500/25 ring-1 ring-emerald-400/40"
+                    />
+                  )}
                   <Icon className="h-3.5 w-3.5" />
                   {tab.label}
                 </button>
@@ -195,27 +216,35 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
+      <main className="relative z-10 mx-auto max-w-6xl px-4 py-6 space-y-6">
         {/* KPI Strip */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-4">
-            <span className="text-[11px] font-mono uppercase text-slate-400">Vitrines Criadas</span>
-            <p className="mt-1 text-2xl font-bold text-white">{stats.total}</p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-4">
-            <span className="text-[11px] font-mono uppercase text-slate-400">Abordados</span>
-            <p className="mt-1 text-2xl font-bold text-amber-300">{stats.abordados}</p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-4">
-            <span className="text-[11px] font-mono uppercase text-slate-400">Clientes Fechados</span>
-            <p className="mt-1 text-2xl font-bold text-emerald-400">{stats.fechados}</p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-4">
-            <span className="text-[11px] font-mono uppercase text-slate-400">MRR Recorrente</span>
-            <p className="mt-1 text-2xl font-bold text-emerald-300">
-              R$ {stats.mrr.toFixed(0)}/mês
-            </p>
-          </div>
+          <FadeInUp delay={0.02}>
+            <InteractiveCard className="rounded-2xl border border-white/10 bg-[#0d1118]/90 p-4 backdrop-blur-md">
+              <span className="text-[11px] font-mono uppercase text-slate-400">Vitrines Criadas</span>
+              <p className="mt-1 text-2xl font-bold text-white">{stats.total}</p>
+            </InteractiveCard>
+          </FadeInUp>
+          <FadeInUp delay={0.06}>
+            <InteractiveCard className="rounded-2xl border border-white/10 bg-[#0d1118]/90 p-4 backdrop-blur-md">
+              <span className="text-[11px] font-mono uppercase text-slate-400">Abordados</span>
+              <p className="mt-1 text-2xl font-bold text-amber-300">{stats.abordados}</p>
+            </InteractiveCard>
+          </FadeInUp>
+          <FadeInUp delay={0.1}>
+            <InteractiveCard className="rounded-2xl border border-white/10 bg-[#0d1118]/90 p-4 backdrop-blur-md">
+              <span className="text-[11px] font-mono uppercase text-slate-400">Clientes Fechados</span>
+              <p className="mt-1 text-2xl font-bold text-emerald-400">{stats.fechados}</p>
+            </InteractiveCard>
+          </FadeInUp>
+          <FadeInUp delay={0.14}>
+            <InteractiveCard className="rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-[#0d1118] to-emerald-950/25 p-4 backdrop-blur-md">
+              <span className="text-[11px] font-mono uppercase text-slate-400">MRR Recorrente</span>
+              <p className="mt-1 text-2xl font-bold text-emerald-300">
+                R$ {stats.mrr.toFixed(0)}/mês
+              </p>
+            </InteractiveCard>
+          </FadeInUp>
         </div>
 
         {/* TAB 1: GERADOR INSTANTÂNEO */}

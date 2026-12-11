@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { StorefrontExperience } from '@/components/StorefrontExperience';
 import { getStoreBySlug } from '@/lib/store';
 
-export const instant = false;
+export const dynamic = 'force-dynamic';
 
 export default async function StorefrontPage({
   params,

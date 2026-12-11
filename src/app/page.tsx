@@ -1,68 +1,550 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Globe,
+  MapPin,
+  MessageCircle,
+  Search,
+  Sparkles,
+  Store,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import type { LeadStatus, LocalProspect, StoreLead } from '@/lib/types';
+
+export default function HomePage() {
+  const [stores, setStores] = useState<StoreLead[]>([]);
+  const [storageMode, setStorageMode] = useState('initializing');
+  const [activeTab, setActiveTab] = useState<'gerador' | 'buscador' | 'crm'>('gerador');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Generator form
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('Barbearia');
+  const [city, setCity] = useState('São Paulo - SP');
+  const [whatsapp, setWhatsapp] = useState('5511999990000');
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [extraNotes, setExtraNotes] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [lastCreated, setLastCreated] = useState<StoreLead | null>(null);
+
+  // Local Prospect Finder
+  const [searchNicho, setSearchNicho] = useState('barbearia');
+  const [searchCidade, setSearchCidade] = useState('Curitiba');
+  const [searching, setSearching] = useState(false);
+  const [prospects, setProspects] = useState<LocalProspect[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/stores', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.stores) setStores(data.stores);
+        if (data.storageMode) setStorageMode(data.storageMode);
+      })
+      .catch(() => {});
+  }, []);
+
+  const stats = useMemo(() => {
+    const abordados = stores.filter((s) => s.status === 'abordado').length;
+    const fechados = stores.filter((s) => s.status === 'fechado').length;
+    const mrr = stores
+      .filter((s) => s.status === 'fechado')
+      .reduce((acc, s) => acc + s.monthlyPriceBrl, 0);
+    return { total: stores.length, abordados, fechados, mrr };
+  }, [stores]);
+
+  const copyText = async (id: string, text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1800);
+  };
+
+  const handleGenerate = async (override?: {
+    name?: string;
+    category?: string;
+    city?: string;
+    whatsapp?: string;
+    sourceUrl?: string;
+  }) => {
+    setGenerating(true);
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: override?.name ?? name,
+          category: override?.category ?? category,
+          city: override?.city ?? city,
+          whatsapp: override?.whatsapp ?? whatsapp,
+          sourceUrl: override?.sourceUrl ?? sourceUrl,
+          extraNotes,
+        }),
+      });
+      const data = await res.json();
+      if (data.stores) setStores(data.stores);
+      if (data.store) {
+        setLastCreated(data.store);
+        setActiveTab('gerador');
+      }
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleSearchProspects = async () => {
+    setSearching(true);
+    setSearchError(null);
+    try {
+      const res = await fetch('/api/prospect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nicho: searchNicho, cidade: searchCidade }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erro na busca');
+      setProspects(data.prospects ?? []);
+    } catch (err) {
+      setSearchError(err instanceof Error ? err.message : 'Erro ao buscar');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleStatusChange = async (slug: string, status: LeadStatus) => {
+    const res = await fetch(`/api/stores/${encodeURIComponent(slug)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    const data = await res.json();
+    if (data.stores) setStores(data.stores);
+  };
+
+  const handleDelete = async (slug: string) => {
+    const res = await fetch(`/api/stores/${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    if (data.stores) setStores(data.stores);
+  };
+
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://vitrine-pro.vercel.app';
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-[#090b10] text-slate-100">
+      {/* Header */}
+      <header className="border-b border-white/10 bg-[#0d1118]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30">
+              <Store className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-sm font-bold tracking-wide text-white">
+                VITRINE PRO · Fábrica de &ldquo;Cara de Loja&rdquo;
+              </h1>
+              <p className="text-[11px] font-mono text-slate-400">
+                Buscador de Leads + Gerador de Preview + Pitch WhatsApp · {storageMode}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#07090d] p-1 text-xs">
+            {(
+              [
+                { id: 'gerador', label: 'Gerar Vitrine', icon: Sparkles },
+                { id: 'buscador', label: 'Buscar Leads Locais', icon: Search },
+                { id: 'crm', label: `Pipeline (${stores.length})`, icon: TrendingUp },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                    active ? 'bg-emerald-500/20 text-emerald-200' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
+        {/* KPI Strip */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-4">
+            <span className="text-[11px] font-mono uppercase text-slate-400">Vitrines Criadas</span>
+            <p className="mt-1 text-2xl font-bold text-white">{stats.total}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-4">
+            <span className="text-[11px] font-mono uppercase text-slate-400">Abordados</span>
+            <p className="mt-1 text-2xl font-bold text-amber-300">{stats.abordados}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-4">
+            <span className="text-[11px] font-mono uppercase text-slate-400">Clientes Fechados</span>
+            <p className="mt-1 text-2xl font-bold text-emerald-400">{stats.fechados}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-4">
+            <span className="text-[11px] font-mono uppercase text-slate-400">MRR Recorrente</span>
+            <p className="mt-1 text-2xl font-bold text-emerald-300">
+              R$ {stats.mrr.toFixed(0)}/mês
+            </p>
+          </div>
         </div>
+
+        {/* TAB 1: GERADOR INSTANTÂNEO */}
+        {activeTab === 'gerador' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-5 lg:col-span-7 space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  1. Gerar &ldquo;Cara de Loja&rdquo; em 10 Segundos
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Cole o link do anúncio/Instagram ou preencha os dados da loja para gerar um link de prévia pronto para mandar no WhatsApp.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-mono text-slate-400">
+                    Nome da Loja / Negócio
+                  </label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ex: Barbearia Dom Pedro"
+                    className="w-full rounded-xl border border-white/10 bg-[#07090d] px-3 py-2 text-xs text-white focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-mono text-slate-400">
+                    Nicho / Categoria
+                  </label>
+                  <input
+                    type="text"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="Ex: Barbearia, Pet Shop, Hamburgueria"
+                    className="w-full rounded-xl border border-white/10 bg-[#07090d] px-3 py-2 text-xs text-white focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-mono text-slate-400">
+                    Cidade / Bairro
+                  </label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#07090d] px-3 py-2 text-xs text-white focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-mono text-slate-400">
+                    WhatsApp da Loja (com DDI/DDD)
+                  </label>
+                  <input
+                    type="text"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="5511999990000"
+                    className="w-full rounded-xl border border-white/10 bg-[#07090d] px-3 py-2 text-xs text-white focus:border-emerald-400/50 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-mono text-slate-400">
+                  Link do Anúncio / Site Atual / Instagram (Opcional)
+                </label>
+                <input
+                  type="url"
+                  value={sourceUrl}
+                  onChange={(e) => setSourceUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full rounded-xl border border-white/10 bg-[#07090d] px-3 py-2 text-xs text-white focus:border-emerald-400/50 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-mono text-slate-400">
+                  Diferenciais / Produtos (Opcional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={extraNotes}
+                  onChange={(e) => setExtraNotes(e.target.value)}
+                  placeholder="Ex: Entrega grátis no bairro, corte + barba com 10% no Pix..."
+                  className="w-full rounded-xl border border-white/10 bg-[#07090d] p-3 text-xs text-white focus:border-emerald-400/50 focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                disabled={generating}
+                onClick={() => handleGenerate()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+              >
+                <Sparkles className="h-4 w-4" />
+                {generating ? 'Gerando Vitrine...' : 'Gerar Vitrine + Pitch WhatsApp'}
+              </button>
+            </div>
+
+            {/* Result / Ready Pitch */}
+            <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-5 lg:col-span-5 space-y-4">
+              <h2 className="text-base font-bold text-white">2. Prévia & Abordagem Pronta</h2>
+              {lastCreated ? (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3.5">
+                    <span className="text-[10px] font-mono uppercase text-emerald-300">
+                      Vitrine Publicada
+                    </span>
+                    <p className="mt-1 text-sm font-bold text-white">{lastCreated.name}</p>
+                    <p className="text-xs text-slate-300">
+                      {lastCreated.category} · {lastCreated.city}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Link
+                        href={`/loja/${lastCreated.slug}`}
+                        target="_blank"
+                        className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Abrir Vitrine Ao Vivo
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => copyText('url', `${origin}/loja/${lastCreated.slug}`)}
+                        className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10"
+                      >
+                        {copiedId === 'url' ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                        Copiar Link
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-[#07090d] p-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-mono uppercase text-amber-300">
+                        Mensagem de Abordagem (WhatsApp)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyText(
+                            'pitch',
+                            `${lastCreated.whatsappPitch}\n${origin}/loja/${lastCreated.slug}`
+                          )
+                        }
+                        className="flex items-center gap-1 text-[11px] text-sky-400 hover:underline"
+                      >
+                        {copiedId === 'pitch' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                        Copiar Pitch
+                      </button>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                      {lastCreated.whatsappPitch}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-emerald-400">
+                      {origin}/loja/{lastCreated.slug}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-slate-500">
+                  Preencha os dados ao lado ou busque um negócio local na aba{' '}
+                  <strong className="text-slate-300">Buscar Leads Locais</strong> para gerar sua primeira prévia.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: BUSCADOR DE LEADS LOCAIS */}
+        {activeTab === 'buscador' && (
+          <div className="rounded-2xl border border-white/10 bg-[#0d1118] p-5 space-y-4">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                Buscador Gratuito de Negócios Locais (OpenStreetMap)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Encontre estabelecimentos reais por nicho e cidade. Negócios marcados como{' '}
+                <span className="text-amber-300 font-semibold">Sem Site</span> são os melhores leads para abordar.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              <input
+                type="text"
+                value={searchNicho}
+                onChange={(e) => setSearchNicho(e.target.value)}
+                placeholder="Nicho (ex: barbearia, pizzaria, pet shop)"
+                className="flex-1 min-w-[180px] rounded-xl border border-white/10 bg-[#07090d] px-3 py-2 text-xs text-white focus:border-emerald-400/50 focus:outline-none"
+              />
+              <input
+                type="text"
+                value={searchCidade}
+                onChange={(e) => setSearchCidade(e.target.value)}
+                placeholder="Cidade (ex: Curitiba, Campinas, Goiânia)"
+                className="flex-1 min-w-[180px] rounded-xl border border-white/10 bg-[#07090d] px-3 py-2 text-xs text-white focus:border-emerald-400/50 focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={searching}
+                onClick={handleSearchProspects}
+                className="flex items-center gap-1.5 rounded-xl bg-sky-600 px-5 py-2 text-xs font-bold text-white hover:bg-sky-500 disabled:opacity-50"
+              >
+                <Search className="h-3.5 w-3.5" />
+                {searching ? 'Buscando...' : 'Buscar Leads'}
+              </button>
+            </div>
+
+            {searchError && (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+                {searchError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {prospects.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#07090d] p-4"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-bold text-white">{p.name}</h3>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                          p.hasWebsite
+                            ? 'bg-slate-700/40 text-slate-300'
+                            : 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/30'
+                        }`}
+                      >
+                        {p.hasWebsite ? 'Tem site' : 'Sem Site (Lead Quente)'}
+                      </span>
+                    </div>
+                    <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      {p.address}
+                    </p>
+                    {p.phone && (
+                      <p className="mt-1 font-mono text-[11px] text-emerald-400">
+                        Tel/Whats: {p.phone}
+                      </p>
+                    )}
+                    {p.website && (
+                      <p className="mt-1 flex items-center gap-1 truncate font-mono text-[11px] text-sky-400">
+                        <Globe className="h-3 w-3 shrink-0" />
+                        {p.website}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={generating}
+                    onClick={() =>
+                      handleGenerate({
+                        name: p.name,
+                        category: p.category,
+                        city: p.city,
+                        whatsapp: p.phone || whatsapp,
+                        sourceUrl: p.website,
+                      })
+                    }
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Gerar &ldquo;Cara de Loja&rdquo; para este Lead
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: PIPELINE CRM */}
+        {activeTab === 'crm' && (
+          <div className="space-y-3">
+            {stores.map((s) => (
+              <div
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d1118] p-4"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="truncate text-sm font-bold text-white">{s.name}</h3>
+                    <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                      {s.category}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    {s.city} · Setup R$ {s.setupPriceBrl} + R$ {s.monthlyPriceBrl}/mês
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={s.status}
+                    onChange={(e) => handleStatusChange(s.slug, e.target.value as LeadStatus)}
+                    className="rounded-lg border border-white/10 bg-[#07090d] px-2.5 py-1.5 text-xs text-white focus:outline-none"
+                  >
+                    <option value="prospectado">Prospectado</option>
+                    <option value="abordado">Abordado</option>
+                    <option value="fechado">Fechado (Pagando)</option>
+                  </select>
+
+                  <Link
+                    href={`/loja/${s.slug}`}
+                    target="_blank"
+                    className="flex items-center gap-1 rounded-lg border border-sky-400/30 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Preview
+                  </Link>
+
+                  <a
+                    href={`https://wa.me/${s.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(
+                      `${s.whatsappPitch}\n${origin}/loja/${s.slug}`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    Abordar
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(s.slug)}
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );
